@@ -23,6 +23,8 @@ class Transaction(Base):
     hold: Mapped[bool] = mapped_column(Boolean)
     receipt_id: Mapped[str | None] = mapped_column(Text)
     account_id: Mapped[str] = mapped_column(Text)
+    category: Mapped[str | None] = mapped_column(Text)
+    category_source: Mapped[str | None] = mapped_column(Text)
     comment: Mapped[str | None]
 
 

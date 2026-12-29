@@ -1,4 +1,4 @@
-from sqlalchemy import URL, create_engine, text
+from sqlalchemy import URL, create_engine, text, true
 
 from api.core.config import config
 
@@ -11,7 +11,7 @@ url = URL.create(
     database=config.POSTGRES_DB,
 )
 
-engine = create_engine(url)
+engine = create_engine(url, hide_parameters=true)
 
 if __name__ == "__main__":
     with engine.connect() as conn:
