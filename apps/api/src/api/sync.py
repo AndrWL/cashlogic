@@ -15,26 +15,30 @@ import time
 
 def sync_all() -> None:
     now = datetime.now(UTC)
+    first_request: bool = True
 
     client_info: dict = fetch_client_info()
     client_info: MonoClientInfo = MonoClientInfo.model_validate(client_info)
 
     for index, account in enumerate(client_info.accounts):
-        if index > 0:
-            time.sleep(61)
-
         with Session(engine) as session:
             last = last_transaction_time(session=session, account_id=account.id)
 
         date_from = get_date_from(last=last, now=now)
-        raw = fetch_statement(account_id=account.id, date_from=date_from, date_to=now)
-        transactions = [MonoTransaction.model_validate(item) for item in raw]
 
-        with Session(engine) as session:
-            save_transactions(session, account.id, transactions=transactions)
-            total = session.scalar(select(func.count()).select_from(Transaction))
+        for start, stop in split_period(start=date_from, end=now):
+            if not first_request:
+                time.sleep(61)
 
-        print(f"{account.type}: {len(transactions)}, у базі: {total}")    
+            raw = fetch_statement(account_id=account.id, date_from=start, date_to=stop)
+            transactions = [MonoTransaction.model_validate(item) for item in raw]
+            first_request = False
+    
+            with Session(engine) as session:
+                save_transactions(session, account.id, transactions=transactions)
+                total = session.scalar(select(func.count()).select_from(Transaction))
+                
+                print(f"{account.type} {start:%d.%m}–{stop:%d.%m}: {len(transactions)}, у базі: {total}")   
 
 
 def last_transaction_time(session: Session, account_id: str) -> datetime | None:
@@ -52,6 +56,17 @@ def get_date_from(last: datetime | None, now: datetime) -> datetime:
 
     return last - hold_days
 
+def split_period(
+    start: datetime, end: datetime
+    ) -> list[tuple[datetime, datetime]]:
+    windows: list[tuple[datetime, datetime]] = [] 
+
+    while start < end:
+        stop = min(start + timedelta(days=30), end)
+        windows.append((start, stop))
+        start = stop
+
+    return windows
 
 if __name__ == "__main__":
     sync_all()
