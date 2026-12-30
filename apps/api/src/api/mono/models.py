@@ -1,6 +1,4 @@
 from datetime import datetime
-from pickle import BINGET
-import time
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 from decimal import Decimal
@@ -45,6 +43,6 @@ class MonoTransaction(BaseModel):
     comment: str | None = None
     receipt_id: str | None = None
 
-    def format_amount(kopecks: int) -> str:
-        value = Decimal(kopecks) / 100
-        return f"{value:.2f}"
+def format_amount(kopecks: int) -> str:
+    value = Decimal(kopecks) / 100
+    return f"{value:.2f}"
