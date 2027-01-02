@@ -16,7 +16,7 @@ import time
 def sync_all() -> None:
     now = datetime.now(UTC)
     first_request: bool = True
-
+    
     client_info: dict = fetch_client_info()
     client_info: MonoClientInfo = MonoClientInfo.model_validate(client_info)
 
